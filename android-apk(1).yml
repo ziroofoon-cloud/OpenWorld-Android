@@ -1,0 +1,38 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        run: |
+          mkdir -p project
+          unzip -q OPEN_WORLD_ANDROID_0.1.1-dev_CI.zip -d project
+          cd project/OPEN_WORLD_ANDROID_CI
+          mkdir -p build
+
+      - name: Import Godot project
+        working-directory: project/OPEN_WORLD_ANDROID_CI
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        working-directory: project/OPEN_WORLD_ANDROID_CI
+        run: godot --headless --path . --export-debug "Android" build/OpenWorld-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWorld-Android-debug
+          path: project/OPEN_WORLD_ANDROID_CI/build/OpenWorld-debug.apk
+          if-no-files-found: error
+          retention-days: 7
